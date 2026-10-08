@@ -20,10 +20,11 @@ Current gaps that keep this from feeling like a dependable day-to-day evaluation
 - Run status should use a constrained state vocabulary instead of arbitrary strings.
 - Re-running an existing run should immediately reset its visible state to pending.
 - Runs API pagination params should be bounded.
+- Runs route behavior should have focused tests for create/list/evaluate, invalid statuses, and 404 handling.
 
 ## Still Open
 
-- Backend route-level tests for auth, run CRUD, and evaluation trigger.
+- Full ASGI/TestClient integration tests for auth plus run CRUD once local transport hangs are resolved.
 - Real experiments/projects instead of bare `experiment_id`.
 - Pagination controls and richer server-side filtering for larger run history.
 - Scorer/rubric versioning so old scores remain comparable after prompt/model changes.
