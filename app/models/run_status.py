@@ -1,0 +1,6 @@
+PENDING = "pending"
+RUNNING = "running"
+COMPLETED = "completed"
+FAILED = "failed"
+
+RUN_STATUSES = (PENDING, RUNNING, COMPLETED, FAILED)

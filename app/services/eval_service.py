@@ -4,6 +4,7 @@
 from app.services.scorer_service  import ScorerService
 from sqlalchemy.orm import Session
 from app.models.run import Run
+from app.models.run_status import COMPLETED
 from app.services.scorer_service import ScoreResult
 from app.utils.cache_utils import make_cache_key
 
@@ -29,7 +30,7 @@ class EvalService:
         run.clarity = score_result.clarity
         run.reasoning = score_result.reasoning
         run.failure_reason = None
-        run.status = 'completed'
+        run.status = COMPLETED
 
         db.add(run)
         db.commit()

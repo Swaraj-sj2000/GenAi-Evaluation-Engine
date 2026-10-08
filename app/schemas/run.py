@@ -2,7 +2,9 @@
 
 from datetime import datetime
 from pydantic import BaseModel
-from typing import Optional
+from typing import Literal, Optional
+
+RunStatus = Literal["pending", "running", "completed", "failed"]
 
 class RunCreate(BaseModel):
     experiment_id: int
@@ -16,7 +18,7 @@ class RunResponse(BaseModel):
     prompt: str
     model_output: str
     model_name: str
-    status: str
+    status: RunStatus
     score: float | None = None
     correctness: float | None = None
     completeness: float | None = None
@@ -26,7 +28,7 @@ class RunResponse(BaseModel):
     created_at: datetime | None = None
 
 class RunUpdate(BaseModel):
-    status: Optional[str] = None
+    status: Optional[RunStatus] = None
     score: Optional[float] = None
     model_name: Optional[str] = None
     prompt: Optional[str] = None

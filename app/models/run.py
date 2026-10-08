@@ -2,6 +2,7 @@
 
 from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, Float, DateTime, func
 from app.database import Base
+from app.models.run_status import PENDING
 
 class Run(Base):
     __tablename__='runs'
@@ -11,7 +12,7 @@ class Run(Base):
     prompt = Column(String, nullable=False)
     model_output = Column(String, nullable=False)
     model_name = Column(String, default="gpt-4")
-    status = Column(String, default="pending")
+    status = Column(String, default=PENDING)
     score = Column(Float, nullable=True)
     correctness = Column(Float, nullable=True)
     completeness = Column(Float, nullable=True)

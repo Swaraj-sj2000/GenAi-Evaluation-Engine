@@ -94,3 +94,25 @@ def test_update_and_delete_require_matching_owner(tmp_path):
     finally:
         db.close()
         engine.dispose()
+
+
+def test_queue_run_evaluation_resets_failed_run_for_owner(tmp_path):
+    db, engine = make_session(tmp_path)
+    try:
+        alice = create_user(db, "alice")
+        bob = create_user(db, "bob")
+        run = run_repo.create_run(db, create_run_payload("Prompt", "Output"), alice.id)
+        run.status = "failed"
+        run.failure_reason = "provider timeout"
+        db.add(run)
+        db.commit()
+
+        denied = run_repo.queue_run_evaluation(db, run.id, bob.id)
+        queued = run_repo.queue_run_evaluation(db, run.id, alice.id)
+
+        assert denied is None
+        assert queued.status == "pending"
+        assert queued.failure_reason is None
+    finally:
+        db.close()
+        engine.dispose()

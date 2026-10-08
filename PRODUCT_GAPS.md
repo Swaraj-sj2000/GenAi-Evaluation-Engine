@@ -17,13 +17,15 @@ Current gaps that keep this from feeling like a dependable day-to-day evaluation
 - Failed runs need to show `failure_reason`.
 - Existing runs need a UI action to retry/re-run evaluation.
 - Dashboard metrics need to understand the `running` state.
+- Run status should use a constrained state vocabulary instead of arbitrary strings.
+- Re-running an existing run should immediately reset its visible state to pending.
+- Runs API pagination params should be bounded.
 
 ## Still Open
 
 - Backend route-level tests for auth, run CRUD, and evaluation trigger.
-- Explicit run state machine instead of free-form status strings.
 - Real experiments/projects instead of bare `experiment_id`.
-- Pagination controls and server-side filtering for larger run history.
+- Pagination controls and richer server-side filtering for larger run history.
 - Scorer/rubric versioning so old scores remain comparable after prompt/model changes.
 - Token refresh/session expiration UX.
 - Frontend tests for auth, create, retry, delete, edit, and failed-run display.

@@ -4,6 +4,7 @@ from app.celery_app import celery_app
 import redis
 from app.config import setting
 from app.database import SessionLocal
+from app.models.run_status import FAILED, RUNNING
 from app.repositories.run_repo import get_run
 from app.services.eval_service import EvalService
 from app.repositories.run_repo import get_golden_runs
@@ -13,7 +14,7 @@ def record_run_failure(db, run_id: int, error: Exception) -> bool:
     if not run:
         return False
 
-    run.status = 'failed'
+    run.status = FAILED
     run.failure_reason = str(error)[:1000]
     db.add(run)
     db.commit()
@@ -28,7 +29,7 @@ def evaluate_run_task(self, run_id:int):
         if not run:
             print(f"Run {run_id} not found")
             return
-        run.status = 'running'
+        run.status = RUNNING
         run.failure_reason = None
         db.add(run)
         db.commit()

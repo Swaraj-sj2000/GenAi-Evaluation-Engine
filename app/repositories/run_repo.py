@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 from app.models.run import Run
+from app.models.run_status import PENDING
 from app.schemas.run import RunCreate, RunUpdate
 from app.utils.cache_utils import make_cache_key
 
@@ -43,6 +44,18 @@ def update_run(db: Session, run_id: int, updates: RunUpdate, redis_client, user_
     for key,value in updates.model_dump(exclude_unset=True).items():
         setattr(db_run,key,value)
 
+    db.commit()
+    db.refresh(db_run)
+    return db_run
+
+def queue_run_evaluation(db: Session, run_id: int, user_id: int) -> Run | None:
+    db_run = get_run_for_user(db, run_id, user_id)
+    if db_run is None:
+        return None
+
+    db_run.status = PENDING
+    db_run.failure_reason = None
+    db.add(db_run)
     db.commit()
     db.refresh(db_run)
     return db_run

@@ -1,6 +1,6 @@
 #app/api/routes/runs.py
 
-from fastapi import APIRouter,HTTPException,Depends,Request
+from fastapi import APIRouter,HTTPException,Depends,Query,Request
 from sqlalchemy.orm import Session
 
 from app.schemas.run import RunCreate,RunResponse,RunUpdate
@@ -19,7 +19,7 @@ def submit_run(run:RunCreate,db:Session=Depends(get_db),current_user=Depends(get
     return run_repo.create_run(db,run,current_user.id)
 
 @router.get("/",response_model=list[RunResponse])
-def list_runs(skip:int=0,limit:int=100,db:Session=Depends(get_db),current_user=Depends(get_current_user)):
+def list_runs(skip:int=Query(0, ge=0),limit:int=Query(100, ge=1, le=100),db:Session=Depends(get_db),current_user=Depends(get_current_user)):
     runs=run_repo.get_runs(db,skip=skip,limit=limit,user_id=current_user.id)
     return runs
 
@@ -69,7 +69,7 @@ def delete_run(request:Request,run_id:int,db:Session=Depends(get_db),current_use
 @router.post("/{run_id}/evaluate", status_code=202)
 def evaluate_run(request:Request,run_id: int, db: Session = Depends(get_db),
                  current_user = Depends(get_current_user)):
-    run = run_repo.get_run_for_user(db, run_id, current_user.id)
+    run = run_repo.queue_run_evaluation(db, run_id, current_user.id)
     if run is None:
         raise HTTPException(
             status_code=404,
@@ -80,7 +80,7 @@ def evaluate_run(request:Request,run_id: int, db: Session = Depends(get_db),
                 status_code=404).model_dump()
                                         )
     evaluate_run_task.delay(run_id)
-    return {"message": "Evaluation started", "run_id": run_id, "status": "pending"}
+    return {"message": "Evaluation started", "run_id": run_id, "status": run.status}
     
     
     
