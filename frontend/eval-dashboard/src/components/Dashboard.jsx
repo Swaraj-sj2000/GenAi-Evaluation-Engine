@@ -11,6 +11,9 @@ function Dashboard({ token, onLogout }) {
   const [error, setError] = useState('')
   const [selectedRun, setSelectedRun] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState('')
   const pollRef = useRef(null)
 
   const loadRuns = useCallback(async () => {
@@ -68,6 +71,7 @@ function Dashboard({ token, onLogout }) {
   const handleCreateRun = async (prompt, modelOutput) => {
     setError('')
     setMessage('Submitting run...')
+    setSubmitting(true)
 
     try {
       const run = await submitRun(token, prompt, modelOutput)
@@ -76,6 +80,24 @@ function Dashboard({ token, onLogout }) {
       pollRunStatus(run.id)
     } catch (err) {
       setError(err.message || 'Failed to submit the run.')
+      setMessage('')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleEvaluateRun = async (runId) => {
+    setError('')
+    setMessage(`Starting evaluation for run #${runId}...`)
+
+    try {
+      await triggerEval(token, runId)
+      const run = await getRunById(token, runId)
+      setSelectedRun(run)
+      pollRunStatus(runId)
+      loadRuns()
+    } catch (err) {
+      setError(err.message || 'Failed to start evaluation.')
       setMessage('')
     }
   }
@@ -130,7 +152,14 @@ function Dashboard({ token, onLogout }) {
     }, 5000)
   }
 
-  const activeRuns = runs.filter((run) => run.status === 'pending').length
+  const filteredRuns = runs.filter((run) => {
+    const status = run.status || 'pending'
+    const matchesStatus = filter === 'all' || status === filter
+    const text = `${run.id} ${status} ${run.model_name || ''} ${run.prompt || ''} ${run.model_output || ''}`.toLowerCase()
+    return matchesStatus && text.includes(query.trim().toLowerCase())
+  })
+
+  const activeRuns = runs.filter((run) => ['pending', 'running'].includes(run.status || 'pending')).length
   const completedRuns = runs.filter((run) => run.status === 'completed').length
   const failedRuns = runs.filter((run) => run.status === 'failed').length
 
@@ -180,7 +209,7 @@ function Dashboard({ token, onLogout }) {
 
       <section className="grid-layout">
         <div className="left-panel">
-          <RunForm onSubmit={handleCreateRun} loading={loading} />
+          <RunForm onSubmit={handleCreateRun} loading={submitting} />
 
           <div className="status-panel">
             {message && <div className="alert info-alert">{message}</div>}
@@ -190,10 +219,27 @@ function Dashboard({ token, onLogout }) {
           <div className="runs-panel">
             <div className="panel-head">
               <h3>Run history</h3>
-              <button className="text-btn" onClick={loadRuns}>Refresh</button>
+              <button className="text-btn" onClick={loadRuns} disabled={loading}>
+                {loading ? 'Refreshing...' : 'Refresh'}
+              </button>
+            </div>
+            <div className="history-tools">
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search prompt, output, model, or ID"
+              />
+              <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="running">Running</option>
+                <option value="completed">Completed</option>
+                <option value="failed">Failed</option>
+              </select>
             </div>
             <RunList
-              runs={runs}
+              runs={filteredRuns}
               selectedRunId={selectedRun?.id}
               onSelect={setSelectedRun}
             />
@@ -206,6 +252,7 @@ function Dashboard({ token, onLogout }) {
             run={selectedRun}
             onDelete={handleDeleteRun}
             onUpdate={handleUpdateRun}
+            onEvaluate={handleEvaluateRun}
           />
         </div>
       </section>

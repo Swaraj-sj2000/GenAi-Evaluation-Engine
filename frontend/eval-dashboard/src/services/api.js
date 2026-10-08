@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost/api/v1'
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost/api/v1'
 
 async function parseResponse(response) {
   const text = await response.text()
@@ -35,8 +35,9 @@ export function register(username, password) {
   })
 }
 
-export function getRuns(token) {
-  return fetchJson(`${BASE_URL}/runs/`, {
+export function getRuns(token, { skip = 0, limit = 100 } = {}) {
+  const params = new URLSearchParams({ skip: String(skip), limit: String(limit) })
+  return fetchJson(`${BASE_URL}/runs/?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },
   })
 }

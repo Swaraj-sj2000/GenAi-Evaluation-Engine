@@ -5,6 +5,7 @@ pydantic-settings
 sqlalchemy
 alembic
 psycopg2-binary
+psycopg[binary]
 redis
 celery
 python-jose

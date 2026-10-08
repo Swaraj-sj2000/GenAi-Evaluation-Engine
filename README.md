@@ -72,7 +72,7 @@ app/
 
 ## Environment Variables
 
-Create a `.env` for local backend runs or use `.env.docker` with Docker Compose. Start from `.env.example`, then fill in real values.
+Create a `.env` for local backend runs or use `.env.docker` with Docker Compose. Start from `.env.example` or `.env.docker.example`, then fill in real values.
 
 ```env
 APP_NAME=GenAI Eval Engine
@@ -94,6 +94,8 @@ DATABASE_URL=postgresql://eval_user:eval_pass@db:5432/eval_db
 REDIS_URL=redis://redis:6379/0
 ```
 
+Keep real `.env` and `.env.docker` files local. They are ignored by git and should never contain committed API keys.
+
 ## Run With Docker Compose
 
 Docker Compose is the easiest way to start the backend stack.
@@ -105,7 +107,7 @@ docker compose up --build
 Services:
 
 - PostgreSQL: host port `5433`, container port `5432`
-- Redis: host port `6379`
+- Redis: internal Compose network only
 - API: internal port `8000`
 - Nginx: host port `80`, proxying to the API
 - Celery worker: background evaluation jobs
@@ -159,10 +161,10 @@ The dashboard API client currently uses:
 const BASE_URL = 'http://localhost/api/v1'
 ```
 
-That works with the Docker Compose Nginx service on port `80`. If you run the backend directly with Uvicorn on port `8000`, update `frontend/eval-dashboard/src/services/api.js` to:
+That works with the Docker Compose Nginx service on port `80`. If you run the backend directly with Uvicorn on port `8000`, create `frontend/eval-dashboard/.env.local` and set:
 
-```js
-const BASE_URL = 'http://localhost:8000/api/v1'
+```env
+VITE_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
 Frontend checks:
@@ -265,7 +267,7 @@ When a run is evaluated:
    - `clarity`
 6. The run is updated with the score fields and marked `completed`.
 
-The worker retries failed evaluations up to three times. Cached scores expire after one hour.
+The worker marks a run as `running` while scoring, retries failed evaluations up to three times, and marks the run as `failed` with `failure_reason` when retries are exhausted. Cached scores expire after one hour.
 
 ## Regression Runs
 
@@ -276,7 +278,7 @@ The `runs` table includes:
 
 `app.tasks.run_regression` finds golden runs and queues them for evaluation. The worker logs a regression warning when a completed score is more than `0.1` below the expected score.
 
-Note: the current Celery beat schedule should be reviewed before relying on nightly regression automation, because the schedule entry points at `evaluate_run_task`, which expects a `run_id`. For nightly golden-run sweeps, schedule `app.tasks.run_regression` instead.
+Celery beat schedules `app.tasks.run_regression` for the nightly golden-run sweep.
 
 ## Database Migrations
 
@@ -341,4 +343,3 @@ If the dashboard cannot reach the API:
 - Use `http://localhost/api/v1` when Docker Compose and Nginx are running.
 - Use `http://localhost:8000/api/v1` when the backend is running directly with Uvicorn.
 - Confirm CORS still includes the Vite origin, `http://localhost:5173`.
-

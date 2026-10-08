@@ -17,6 +17,7 @@ class Run(Base):
     completeness = Column(Float, nullable=True)
     clarity = Column(Float, nullable=True)
     reasoning = Column(String, nullable=True)
+    failure_reason = Column(String, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     is_golden = Column(Boolean, default=False)
     expected_score = Column(Float, nullable=True)

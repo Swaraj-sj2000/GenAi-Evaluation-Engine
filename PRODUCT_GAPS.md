@@ -1,0 +1,32 @@
+# Product Gaps
+
+Current gaps that keep this from feeling like a dependable day-to-day evaluation tool.
+
+## Fixed In Progress
+
+- Async evaluation failures need to become visible in the run record instead of leaving runs pending forever.
+- Celery beat should schedule the golden-run sweep task, not the single-run task.
+- Frontend API base URL should be environment-driven instead of hardcoded.
+- Docker build context should exclude local dependencies, virtualenvs, journals, and secret env files.
+- Safe Docker env template should exist without committing real secrets.
+- Compose should avoid common local port collisions for internal-only services.
+- Container dependencies should include the Postgres driver that SQLAlchemy uses.
+- Nginx should wait for API health before starting.
+- Dashboard should keep the user signed in across refreshes for local day-to-day use.
+- Run history needs search and status filtering.
+- Failed runs need to show `failure_reason`.
+- Existing runs need a UI action to retry/re-run evaluation.
+- Dashboard metrics need to understand the `running` state.
+
+## Still Open
+
+- Backend route-level tests for auth, run CRUD, and evaluation trigger.
+- Explicit run state machine instead of free-form status strings.
+- Real experiments/projects instead of bare `experiment_id`.
+- Pagination controls and server-side filtering for larger run history.
+- Scorer/rubric versioning so old scores remain comparable after prompt/model changes.
+- Token refresh/session expiration UX.
+- Frontend tests for auth, create, retry, delete, edit, and failed-run display.
+- Production deployment target, secrets manager, TLS, metrics, and alerts.
+- Human review workflow and benchmark dataset management.
+- Cost/latency/token tracking for evaluator calls.

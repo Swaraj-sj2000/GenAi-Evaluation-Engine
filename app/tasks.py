@@ -8,6 +8,17 @@ from app.repositories.run_repo import get_run
 from app.services.eval_service import EvalService
 from app.repositories.run_repo import get_golden_runs
 
+def record_run_failure(db, run_id: int, error: Exception) -> bool:
+    run = get_run(db, run_id)
+    if not run:
+        return False
+
+    run.status = 'failed'
+    run.failure_reason = str(error)[:1000]
+    db.add(run)
+    db.commit()
+    return True
+
 @celery_app.task(bind=True,max_retries=3)
 def evaluate_run_task(self, run_id:int):
     db=SessionLocal()
@@ -17,6 +28,10 @@ def evaluate_run_task(self, run_id:int):
         if not run:
             print(f"Run {run_id} not found")
             return
+        run.status = 'running'
+        run.failure_reason = None
+        db.add(run)
+        db.commit()
         evaluator=EvalService()
         run=evaluator.evaluate(db,run,redis_client)
         threshold = 0.1
@@ -27,6 +42,9 @@ def evaluate_run_task(self, run_id:int):
     except Exception as e:
         db.rollback()
         print(f"Task failed for run {run_id}: {e}")
+        if self.request.retries >= self.max_retries:
+            record_run_failure(db, run_id, e)
+            return {"run_id": run_id, "status": "failed", "error": str(e)}
         raise self.retry(exc=e,countdown=2**self.request.retries)
     finally:
         db.close()

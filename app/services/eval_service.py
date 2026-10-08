@@ -28,6 +28,7 @@ class EvalService:
         run.completeness = score_result.completeness
         run.clarity = score_result.clarity
         run.reasoning = score_result.reasoning
+        run.failure_reason = None
         run.status = 'completed'
 
         db.add(run)

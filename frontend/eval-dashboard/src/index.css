@@ -345,6 +345,11 @@ textarea {
   background: #fde68a;
 }
 
+.status-chip.running {
+  color: #075985;
+  background: #bae6fd;
+}
+
 .status-chip.failed {
   color: #b91c1c;
   background: #fee2e2;
@@ -408,6 +413,27 @@ textarea {
   white-space: pre-wrap;
 }
 
+.history-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel-head > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.failure-box {
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+  background: #fef2f2;
+  padding: 14px;
+}
+
 @media (max-width: 980px) {
   .panel-row,
   .grid-layout {
@@ -416,6 +442,10 @@ textarea {
 
   .page-shell {
     padding: 18px;
+  }
+
+  .history-tools {
+    grid-template-columns: 1fr;
   }
 }
 

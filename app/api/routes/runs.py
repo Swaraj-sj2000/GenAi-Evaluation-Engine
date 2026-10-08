@@ -19,8 +19,8 @@ def submit_run(run:RunCreate,db:Session=Depends(get_db),current_user=Depends(get
     return run_repo.create_run(db,run,current_user.id)
 
 @router.get("/",response_model=list[RunResponse])
-def list_runs(db:Session=Depends(get_db),current_user=Depends(get_current_user)):
-    runs=run_repo.get_runs(db,user_id=current_user.id)
+def list_runs(skip:int=0,limit:int=100,db:Session=Depends(get_db),current_user=Depends(get_current_user)):
+    runs=run_repo.get_runs(db,skip=skip,limit=limit,user_id=current_user.id)
     return runs
 
 @router.get("/{run_id}",response_model=RunResponse)

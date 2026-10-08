@@ -22,6 +22,7 @@ class RunResponse(BaseModel):
     completeness: float | None = None
     clarity: float | None = None
     reasoning: str | None = None
+    failure_reason: str | None = None
     created_at: datetime | None = None
 
 class RunUpdate(BaseModel):
@@ -30,6 +31,7 @@ class RunUpdate(BaseModel):
     model_name: Optional[str] = None
     prompt: Optional[str] = None
     model_output: Optional[str] = None
+    failure_reason: Optional[str] = None
 
 
 

@@ -55,6 +55,7 @@ def test_eval_service_updates_run_without_calling_llm(monkeypatch):
         model_output="RAG means retrieval augmented generation.",
         score=None,
         status="pending",
+        failure_reason="previous failure",
     )
     evaluator = EvalService()
 
@@ -66,6 +67,7 @@ def test_eval_service_updates_run_without_calling_llm(monkeypatch):
     assert fake_run.correctness == 0.9
     assert fake_run.completeness == 0.75
     assert fake_run.clarity == 0.8
+    assert fake_run.failure_reason is None
     assert fake_run.status == "completed"
     assert fake_db.added == [fake_run]
     assert fake_db.committed is True

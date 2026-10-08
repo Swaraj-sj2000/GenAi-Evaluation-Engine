@@ -13,7 +13,7 @@ celery_app=Celery(
 
 celery_app.conf.beat_schedule={
     'nightly-regression-run': {
-        'task': 'app.tasks.evaluate_run_task',
+        'task': 'app.tasks.run_regression',
         'schedule': crontab(hour=2, minute=0)  # Run at 2:00 AM daily
     }
 }
