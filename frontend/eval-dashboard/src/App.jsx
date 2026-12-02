@@ -26,6 +26,17 @@ function App() {
     }
   }, [token])
 
+  useEffect(() => {
+    const expireSession = (event) => {
+      if (event.detail.authorization !== `Bearer ${token}`) return
+      setToken(null)
+      setMode('login')
+      setInfoMessage('Your session has expired. Please sign in again.')
+    }
+    window.addEventListener('eval-engine:session-expired', expireSession)
+    return () => window.removeEventListener('eval-engine:session-expired', expireSession)
+  }, [token])
+
   const handleRegisterSuccess = () => {
     setMode('login')
     setInfoMessage('Account created successfully. Please sign in.')

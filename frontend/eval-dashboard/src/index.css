@@ -205,6 +205,27 @@ textarea {
   gap: 20px;
 }
 
+.panel-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 24px;
+}
+
+.left-panel,
+.right-panel {
+  min-width: 0;
+  align-content: start;
+}
+
+.run-detail p {
+  overflow-wrap: anywhere;
+}
+
+.history-tools select {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+
 .intro-card {
   display: grid;
   gap: 18px;
@@ -345,7 +366,8 @@ textarea {
   background: #fde68a;
 }
 
-.status-chip.running {
+.status-chip.running,
+.status-chip.queued {
   color: #075985;
   background: #bae6fd;
 }

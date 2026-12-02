@@ -5,13 +5,14 @@ venv/
 backups/
 __pycache__/
 *.pyc
+frontend/eval-dashboard/test-results/
+frontend/eval-dashboard/playwright-report/
 *.egg-info/
 .pytest_cache/
 alembic/versions/*.pyc
 PROJECT_JOURNAL.md
 BACKEND_LEARN.md
 SESSION_HANDOUT.md
-tests/
 *notes*.py
 *roadmap*
 *.pdf

@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { getRuns, submitRun, triggerEval, getRunById, deleteRun, updateRun, logout, getMe } from '../services/api'
+import { useState, useEffect, useCallback } from 'react'
+import { getRuns, submitRun, triggerEval, deleteRun, updateRun, logout, getMe } from '../services/api'
 import RunForm from './RunForm'
 import RunList from './RunList'
 import RunDetail from './RunDetail'
@@ -14,14 +14,13 @@ function Dashboard({ token, onLogout }) {
   const [submitting, setSubmitting] = useState(false)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
-  const pollRef = useRef(null)
 
   const loadRuns = useCallback(async () => {
     setLoading(true)
-    setError('')
     try {
       const data = await getRuns(token)
       setRuns(data)
+      setSelectedRun((selected) => selected ? data.find((run) => run.id === selected.id) || selected : null)
     } catch (err) {
       setError(err.message || 'Unable to load runs.')
     } finally {
@@ -29,16 +28,23 @@ function Dashboard({ token, onLogout }) {
     }
   }, [token])
 
-  const clearPolling = useCallback(() => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current)
-      pollRef.current = null
-    }
-  }, [])
-
   useEffect(() => {
     if (!token) return
     let cancelled = false
+    let timer
+
+    const refresh = async () => {
+      try {
+        const data = await getRuns(token)
+        if (cancelled) return
+        setRuns(data)
+        setSelectedRun((selected) => selected ? data.find((run) => run.id === selected.id) || selected : null)
+      } catch (err) {
+        if (!cancelled) setError(err.message || 'Unable to refresh run status.')
+      } finally {
+        if (!cancelled) timer = setTimeout(refresh, 5000)
+      }
+    }
 
     Promise.all([getMe(token), getRuns(token)])
       .then(([userData, runsData]) => {
@@ -46,16 +52,19 @@ function Dashboard({ token, onLogout }) {
         setUsername(userData.username)
         setRuns(runsData)
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return
-        setError('Unable to load dashboard data.')
+        setError(err.message || 'Unable to load dashboard data.')
+      })
+      .finally(() => {
+        if (!cancelled) timer = setTimeout(refresh, 5000)
       })
 
     return () => {
       cancelled = true
-      clearPolling()
+      clearTimeout(timer)
     }
-  }, [clearPolling, token])
+  }, [token])
 
   const handleLogout = async () => {
     try {
@@ -63,24 +72,31 @@ function Dashboard({ token, onLogout }) {
     } catch {
       console.warn('Logout failed, clearing local session anyway.')
     } finally {
-      clearPolling()
       onLogout()
     }
   }
 
-  const handleCreateRun = async (prompt, modelOutput) => {
+  const handleCreateRun = async (prompt, modelOutput, modelName) => {
     setError('')
     setMessage('Submitting run...')
     setSubmitting(true)
+    let savedRun
 
     try {
-      const run = await submitRun(token, prompt, modelOutput)
+      const run = await submitRun(token, prompt, modelOutput, modelName)
+      savedRun = run
+      setRuns((current) => [run, ...current.filter((item) => item.id !== run.id)])
+      setSelectedRun(run)
       setMessage(`Run #${run.id} created. Starting evaluation...`)
       await triggerEval(token, run.id)
-      pollRunStatus(run.id)
+      setMessage(`Run #${run.id} queued for evaluation.`)
+      await loadRuns()
+      return true
     } catch (err) {
-      setError(err.message || 'Failed to submit the run.')
+      setError(savedRun ? `Run #${savedRun.id} was saved, but evaluation could not start: ${err.message}` : err.message || 'Failed to submit the run.')
       setMessage('')
+      if (savedRun) await loadRuns()
+      return Boolean(savedRun)
     } finally {
       setSubmitting(false)
     }
@@ -92,13 +108,12 @@ function Dashboard({ token, onLogout }) {
 
     try {
       await triggerEval(token, runId)
-      const run = await getRunById(token, runId)
-      setSelectedRun(run)
-      pollRunStatus(runId)
-      loadRuns()
+      setMessage(`Run #${runId} queued for evaluation.`)
+      await loadRuns()
     } catch (err) {
       setError(err.message || 'Failed to start evaluation.')
       setMessage('')
+      throw err
     }
   }
 
@@ -134,24 +149,6 @@ function Dashboard({ token, onLogout }) {
     }
   }
 
-  const pollRunStatus = (runId) => {
-    clearPolling()
-    pollRef.current = setInterval(async () => {
-      try {
-        const run = await getRunById(token, runId)
-        setMessage(`Run #${runId} status: ${run.status}`)
-        if (run.status === 'completed' || run.status === 'failed') {
-          clearPolling()
-          setSelectedRun(run)
-          loadRuns()
-        }
-      } catch {
-        clearPolling()
-        setError('Unable to refresh run status.')
-      }
-    }, 5000)
-  }
-
   const filteredRuns = runs.filter((run) => {
     const status = run.status || 'pending'
     const matchesStatus = filter === 'all' || status === filter
@@ -159,7 +156,7 @@ function Dashboard({ token, onLogout }) {
     return matchesStatus && text.includes(query.trim().toLowerCase())
   })
 
-  const activeRuns = runs.filter((run) => ['pending', 'running'].includes(run.status || 'pending')).length
+  const activeRuns = runs.filter((run) => ['queued', 'running'].includes(run.status)).length
   const completedRuns = runs.filter((run) => run.status === 'completed').length
   const failedRuns = runs.filter((run) => run.status === 'failed').length
 
@@ -167,8 +164,8 @@ function Dashboard({ token, onLogout }) {
     <div className="page-shell dashboard-page">
       <header className="topbar">
         <div>
-          <p className="small-label">Logged in as</p>
-          <h2>{username || 'User'}</h2>
+          <h1>Eval Engine</h1>
+          <p className="small-label">{username || 'Loading account...'}</p>
         </div>
         <div className="topbar-actions">
           <button className="ghost-btn" onClick={handleLogout}>
@@ -177,24 +174,13 @@ function Dashboard({ token, onLogout }) {
         </div>
       </header>
 
-      <section className="intro-card">
-        <div>
-          <p className="small-label">Eval Engine</p>
-          <h1>Fast GenAI evaluation, simplified</h1>
-          <p className="intro-copy">
-            Submit prompts and model output, then review scored evaluation runs
-            with clarity, correctness, and completeness metrics.
-          </p>
-        </div>
-      </section>
-
       <section className="panel-row">
         <div className="summary-card">
           <span className="summary-title">Total runs</span>
           <strong>{runs.length}</strong>
         </div>
         <div className="summary-card">
-          <span className="summary-title">Pending</span>
+          <span className="summary-title">In progress</span>
           <strong>{activeRuns}</strong>
         </div>
         <div className="summary-card">
@@ -229,10 +215,12 @@ function Dashboard({ token, onLogout }) {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search prompt, output, model, or ID"
+                aria-label="Search runs"
               />
-              <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+              <select aria-label="Run status" value={filter} onChange={(event) => setFilter(event.target.value)}>
                 <option value="all">All statuses</option>
                 <option value="pending">Pending</option>
+                <option value="queued">Queued</option>
                 <option value="running">Running</option>
                 <option value="completed">Completed</option>
                 <option value="failed">Failed</option>

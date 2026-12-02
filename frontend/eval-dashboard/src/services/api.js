@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost/api/v1'
+const BASE_URL = (import.meta.env?.VITE_API_BASE_URL || 'http://localhost/api/v1').replace(/\/$/, '')
 
 async function parseResponse(response) {
   const text = await response.text()
@@ -10,11 +10,22 @@ async function parseResponse(response) {
 }
 
 async function fetchJson(url, options = {}) {
-  const response = await fetch(url, options)
+  const response = await fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(30000) })
   if (!response.ok) {
     const body = await parseResponse(response)
-    const message = body?.message || body?.error || response.statusText || 'Request failed'
-    throw new Error(message)
+    const detail = body?.detail
+    const message = body?.message || detail?.message ||
+      (typeof detail === 'string' ? detail : null) ||
+      (Array.isArray(detail) ? detail.map((item) => item.msg).join('; ') : null) ||
+      body?.error || response.statusText || 'Request failed'
+    const error = new Error(message)
+    error.status = response.status
+    if (response.status === 401 && options.headers?.Authorization && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('eval-engine:session-expired', {
+        detail: { authorization: options.headers.Authorization },
+      }))
+    }
+    throw error
   }
   return await parseResponse(response)
 }
@@ -42,7 +53,7 @@ export function getRuns(token, { skip = 0, limit = 100 } = {}) {
   })
 }
 
-export function submitRun(token, prompt, modelOutput) {
+export function submitRun(token, prompt, modelOutput, modelName) {
   return fetchJson(`${BASE_URL}/runs/`, {
     method: 'POST',
     headers: {
@@ -53,7 +64,7 @@ export function submitRun(token, prompt, modelOutput) {
       experiment_id: 1,
       prompt,
       model_output: modelOutput,
-      model_name: 'gemini-pro',
+      model_name: modelName,
     }),
   })
 }

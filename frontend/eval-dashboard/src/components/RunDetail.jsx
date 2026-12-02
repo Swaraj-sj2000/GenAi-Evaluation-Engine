@@ -5,7 +5,6 @@ function RunDetail({ run, onDelete, onUpdate, onEvaluate }) {
   const [prompt, setPrompt] = useState('')
   const [modelOutput, setModelOutput] = useState('')
   const [modelName, setModelName] = useState('')
-  const [status, setStatus] = useState('pending')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [evaluating, setEvaluating] = useState(false)
@@ -35,7 +34,6 @@ function RunDetail({ run, onDelete, onUpdate, onEvaluate }) {
     setPrompt(run.prompt || '')
     setModelOutput(run.model_output || '')
     setModelName(run.model_name || '')
-    setStatus(run.status || 'pending')
     setError('')
     setSaving(false)
     setEditMode(true)
@@ -49,7 +47,6 @@ function RunDetail({ run, onDelete, onUpdate, onEvaluate }) {
         prompt,
         model_output: modelOutput,
         model_name: modelName,
-        status,
       })
       setEditMode(false)
     } catch (err) {
@@ -72,7 +69,7 @@ function RunDetail({ run, onDelete, onUpdate, onEvaluate }) {
   }
 
   return (
-    <div className="panel-card">
+    <div className="panel-card run-detail">
       <div className="panel-head">
         <div>
           <h3>Run #{run.id}</h3>
@@ -82,14 +79,14 @@ function RunDetail({ run, onDelete, onUpdate, onEvaluate }) {
           <button
             className="ghost-btn"
             onClick={handleEvaluate}
-            disabled={evaluating || run.status === 'running'}
+            disabled={evaluating || saving || editMode || ['queued', 'running'].includes(run.status)}
           >
             {evaluating ? 'Starting...' : 'Evaluate'}
           </button>
-          <button className="ghost-btn" onClick={handleEditToggle}>
+          <button className="ghost-btn" onClick={handleEditToggle} disabled={saving || evaluating || ['queued', 'running'].includes(run.status)}>
             {editMode ? 'Cancel' : 'Edit'}
           </button>
-          <button className="danger-btn" onClick={handleDelete}>
+          <button className="danger-btn" onClick={handleDelete} disabled={saving || evaluating || ['queued', 'running'].includes(run.status)}>
             Delete
           </button>
         </div>
@@ -111,16 +108,8 @@ function RunDetail({ run, onDelete, onUpdate, onEvaluate }) {
             <strong>Model name</strong>
             <input value={modelName} onChange={(e) => setModelName(e.target.value)} />
           </div>
-          <div className="detail-row">
-            <strong>Status</strong>
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="pending">pending</option>
-              <option value="completed">completed</option>
-              <option value="failed">failed</option>
-            </select>
-          </div>
           <div className="detail-row" style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
-            <button className="primary-btn" disabled={saving} onClick={handleSave}>
+            <button className="primary-btn" disabled={saving || !prompt.trim() || !modelOutput.trim() || !modelName.trim()} onClick={handleSave}>
               {saving ? 'Saving...' : 'Save updates'}
             </button>
             <button className="ghost-btn" onClick={() => setEditMode(false)}>

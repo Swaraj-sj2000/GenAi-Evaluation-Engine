@@ -3,6 +3,7 @@ function statusClass(status) {
   if (status === 'failed') return 'status-chip failed'
   if (status === 'pending') return 'status-chip pending'
   if (status === 'running') return 'status-chip running'
+  if (status === 'queued') return 'status-chip queued'
   return 'status-chip neutral'
 }
 
