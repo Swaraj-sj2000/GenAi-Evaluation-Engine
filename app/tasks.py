@@ -7,6 +7,8 @@ from app.database import SessionLocal
 from app.models.run_status import FAILED, RUNNING
 from app.repositories.run_repo import get_run
 from app.services.eval_service import EvalService
+from app.services.run_queue_service import enqueue_evaluation
+from app.repositories.run_repo import RunBusyError
 from app.repositories.run_repo import get_golden_runs
 
 def record_run_failure(db, run_id: int, error: Exception) -> bool:
@@ -15,7 +17,7 @@ def record_run_failure(db, run_id: int, error: Exception) -> bool:
         return False
 
     run.status = FAILED
-    run.failure_reason = str(error)[:1000]
+    run.failure_reason = "Evaluation failed after retries. Please retry or contact the operator."
     db.add(run)
     db.commit()
     return True
@@ -36,7 +38,7 @@ def evaluate_run_task(self, run_id:int):
         evaluator=EvalService()
         run=evaluator.evaluate(db,run,redis_client)
         threshold = 0.1
-        if run.expected_score and run.score < run.expected_score - threshold:
+        if run.expected_score is not None and run.score < run.expected_score - threshold:
             print(f"REGRESSION DETECTED: run {run.id} scored {run.score}, expected {run.expected_score}")
         return {"run_id": run.id, "status": "completed"}    
             
@@ -45,7 +47,7 @@ def evaluate_run_task(self, run_id:int):
         print(f"Task failed for run {run_id}: {e}")
         if self.request.retries >= self.max_retries:
             record_run_failure(db, run_id, e)
-            return {"run_id": run_id, "status": "failed", "error": str(e)}
+            raise
         raise self.retry(exc=e,countdown=2**self.request.retries)
     finally:
         db.close()
@@ -57,8 +59,12 @@ def run_regression():
     db = SessionLocal()
     try:
         golden_runs = get_golden_runs(db)
-        for run in golden_runs:
-            evaluate_run_task.delay(run.id)
+        run_ids = [run.id for run in golden_runs]
+        for run_id in run_ids:
+            try:
+                enqueue_evaluation(db, run_id, evaluate_run_task.delay)
+            except RunBusyError:
+                continue
     except Exception as e:
         print(f"Regression task failed: {e}")
         raise

@@ -1,10 +1,10 @@
 #app/schemas/run.py
 
 from datetime import datetime
-from pydantic import BaseModel
-from typing import Literal, Optional
+from pydantic import BaseModel, ConfigDict, field_validator
+from typing import Literal
 
-RunStatus = Literal["pending", "running", "completed", "failed"]
+RunStatus = Literal["pending", "queued", "running", "completed", "failed"]
 
 class RunCreate(BaseModel):
     experiment_id: int
@@ -28,12 +28,18 @@ class RunResponse(BaseModel):
     created_at: datetime | None = None
 
 class RunUpdate(BaseModel):
-    status: Optional[RunStatus] = None
-    score: Optional[float] = None
-    model_name: Optional[str] = None
-    prompt: Optional[str] = None
-    model_output: Optional[str] = None
-    failure_reason: Optional[str] = None
+    model_config = ConfigDict(extra="forbid")
+
+    model_name: str | None = None
+    prompt: str | None = None
+    model_output: str | None = None
+
+    @field_validator("model_name", "prompt", "model_output")
+    @classmethod
+    def require_nonempty_text(cls, value):
+        if value is None or not value.strip():
+            raise ValueError("Run inputs cannot be null or blank")
+        return value
 
 
 

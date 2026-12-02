@@ -45,12 +45,12 @@ def test_runs_route_create_list_and_queue_evaluation(tmp_path, monkeypatch):
         listed = runs.list_runs(skip=0, limit=10, db=db, current_user=user)
         response = runs.evaluate_run(make_request(), run.id, db=db, current_user=user)
 
-        assert run.status == "pending"
+        assert run.status == "queued"
         assert [item.id for item in listed] == [run.id]
         assert response == {
-            "message": "Evaluation started",
+            "message": "Evaluation queued",
             "run_id": run.id,
-            "status": "pending",
+            "status": "queued",
         }
         assert queued == [run.id]
     finally:

@@ -79,12 +79,12 @@ def test_update_and_delete_require_matching_owner(tmp_path):
         updated = run_repo.update_run(
             db,
             run.id,
-            RunUpdate(prompt="New prompt", status="completed"),
+            RunUpdate(prompt="New prompt"),
             fake_redis,
             user_id=alice.id,
         )
         assert updated.prompt == "New prompt"
-        assert updated.status == "completed"
+        assert updated.status == "pending"
         assert fake_redis.deleted == [make_cache_key("Old prompt", "Old output")]
 
         assert run_repo.delete_run(db, run.id, user_id=bob.id) is False
@@ -111,7 +111,7 @@ def test_queue_run_evaluation_resets_failed_run_for_owner(tmp_path):
         queued = run_repo.queue_run_evaluation(db, run.id, alice.id)
 
         assert denied is None
-        assert queued.status == "pending"
+        assert queued.status == "queued"
         assert queued.failure_reason is None
     finally:
         db.close()

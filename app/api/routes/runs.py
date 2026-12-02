@@ -7,7 +7,7 @@ from app.schemas.run import RunCreate,RunResponse,RunUpdate
 from app.repositories import run_repo
 from app.database import get_db
 from app.utils.auth_utils import get_current_user
-from app.services.eval_service import EvalService
+from app.services.run_queue_service import enqueue_evaluation, EvaluationQueueError
 from app.redis_client import get_redis
 from app.tasks import evaluate_run_task
 from app.utils.errors import ErrorResponse
@@ -40,7 +40,10 @@ def get_run(request:Request,run_id:int,db:Session=Depends(get_db),current_user=D
 @router.patch("/{run_id}",response_model=RunResponse,status_code=200)
 def update_run(request:Request,run_id:int,run_data:RunUpdate,db:Session=Depends(get_db),current_user=Depends(get_current_user),redis_client=Depends(get_redis)):
     
-    run=run_repo.update_run(db,run_id,run_data,redis_client,current_user.id)
+    try:
+        run=run_repo.update_run(db,run_id,run_data,redis_client,current_user.id)
+    except run_repo.RunBusyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if run is None:
         raise HTTPException(
                     status_code=404,
@@ -54,7 +57,10 @@ def update_run(request:Request,run_id:int,run_data:RunUpdate,db:Session=Depends(
 
 @router.delete("/{run_id}",status_code=204)
 def delete_run(request:Request,run_id:int,db:Session=Depends(get_db),current_user=Depends(get_current_user)):
-    deleted = run_repo.delete_run(db,run_id,current_user.id)
+    try:
+        deleted = run_repo.delete_run(db,run_id,current_user.id)
+    except run_repo.RunBusyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if not deleted:
         raise HTTPException(
                     status_code=404,
@@ -69,7 +75,12 @@ def delete_run(request:Request,run_id:int,db:Session=Depends(get_db),current_use
 @router.post("/{run_id}/evaluate", status_code=202)
 def evaluate_run(request:Request,run_id: int, db: Session = Depends(get_db),
                  current_user = Depends(get_current_user)):
-    run = run_repo.queue_run_evaluation(db, run_id, current_user.id)
+    try:
+        run = enqueue_evaluation(db, run_id, evaluate_run_task.delay, current_user.id)
+    except run_repo.RunBusyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except EvaluationQueueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     if run is None:
         raise HTTPException(
             status_code=404,
@@ -79,8 +90,7 @@ def evaluate_run(request:Request,run_id: int, db: Session = Depends(get_db),
                 request_id=request.state.request_id,
                 status_code=404).model_dump()
                                         )
-    evaluate_run_task.delay(run_id)
-    return {"message": "Evaluation started", "run_id": run_id, "status": run.status}
+    return {"message": "Evaluation queued", "run_id": run_id, "status": "queued"}
     
     
     
