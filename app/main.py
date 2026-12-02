@@ -9,6 +9,7 @@ from app.config import setting
 from app.api.routes import health
 from app.api.routes import auth
 from app.middleware.rate_limit import RateLimitMiddleware
+from app.middleware.readonly_access import ReadonlyAccessMiddleware
 from app.middleware import logging_middleware
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -47,6 +48,7 @@ app.add_middleware(
 
 app.add_middleware(logging_middleware.LoggingMiddleware)
 app.add_middleware(RateLimitMiddleware)
+app.add_middleware(ReadonlyAccessMiddleware)
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request:Request,exc:RequestValidationError):
     return JSONResponse(

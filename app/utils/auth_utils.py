@@ -1,6 +1,6 @@
 #app/utils/auth_utils.py
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from app.database import get_db
 from app.config import setting
 from app.repositories.user_repo import get_user_by_username
 from app.redis_client import get_redis
+from app.utils.readonly_auth import matches_readonly_token, require_readonly_endpoint
 
 ALGORITHM='HS256'
 ACCESS_TOKEN_EXPIRE_MINUTES=30
@@ -24,9 +25,15 @@ def create_access_token(data:dict)->str:
     return jwt.encode(to_encode,setting.secret_key,algorithm=ALGORITHM)
 
 
-def get_current_user(token: str = Depends(oauth2_scheme), 
+def get_current_user(request: Request, token: str = Depends(oauth2_scheme),
                      db: Session = Depends(get_db),
                      redis_client=Depends(get_redis)):
+    if matches_readonly_token(token):
+        require_readonly_endpoint(request.method, request.scope["path"])
+        owner = get_user_by_username(db, setting.eval_readonly_owner.strip().lower())
+        if owner is None or not owner.is_active:
+            raise HTTPException(status_code=403, detail="Read-only owner is unavailable")
+        return owner
     try:
         payload = jwt.decode(token, setting.secret_key, algorithms=[ALGORITHM])
         if redis_client.get(token):
