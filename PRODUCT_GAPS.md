@@ -18,18 +18,19 @@ Current gaps that keep this from feeling like a dependable day-to-day evaluation
 - Existing runs need a UI action to retry/re-run evaluation.
 - Dashboard metrics need to understand the `running` state.
 - Run status should use a constrained state vocabulary instead of arbitrary strings.
-- Re-running an existing run should immediately reset its visible state to pending.
+- Re-running an existing run immediately resets its visible state to queued.
 - Runs API pagination params should be bounded.
 - Runs route behavior should have focused tests for create/list/evaluate, invalid statuses, and 404 handling.
 
 ## Still Open
 
-- Full ASGI/TestClient integration tests for auth plus run CRUD once local transport hangs are resolved.
+- Broader HTTP integration coverage for run deletion and recovery workflows beyond the current auth/create/update/evaluate coverage.
+- Durable publication/recovery for crashes between the database commit and broker publish, and idempotent worker handling of duplicate deliveries.
 - Real experiments/projects instead of bare `experiment_id`.
 - Pagination controls and richer server-side filtering for larger run history.
 - Scorer/rubric versioning so old scores remain comparable after prompt/model changes.
-- Token refresh/session expiration UX.
-- Frontend tests for auth, create, retry, delete, edit, and failed-run display.
+- Refresh-token support; expired-session return to sign-in is implemented.
+- Broader frontend tests for successful creation, retry, delete and edit beyond the current draft preservation, polling, failure-display and expiration tests.
 - Production deployment target, secrets manager, TLS, metrics, and alerts.
 - Human review workflow and benchmark dataset management.
 - Cost/latency/token tracking for evaluator calls.

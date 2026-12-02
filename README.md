@@ -78,7 +78,7 @@ Create a `.env` for local backend runs or use `.env.docker` with Docker Compose.
 APP_NAME=GenAI Eval Engine
 SECRET_KEY=change-this-to-a-long-random-secret
 DEBUG=False
-DATABASE_URL=postgresql://eval_user:eval_pass@127.0.0.1:5434/eval_db
+DATABASE_URL=postgresql+psycopg2://eval_user:eval_pass@127.0.0.1:5434/eval_db
 GOOGLE_API_KEY=your-google-api-key
 HUGGINGFACEHUB_API_KEY=your-huggingface-key
 LANGCHAIN_API_KEY=your-langsmith-key
@@ -146,9 +146,17 @@ cp .env.example .env
 Edit `.env` with real values, then run migrations and start the API:
 
 ```bash
+python tools/check_host_database.py --probe
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
+
+When using the Compose database, `.env` and `.env.docker` must identify the same
+database user, password and database name; only the host endpoint differs. The
+preflight compares these values without displaying them and checks any shell
+`DATABASE_URL` override. `--probe` executes only a read-only `SELECT 1`. It does
+not start services or apply migrations. The host example explicitly selects
+`psycopg2` so the driver does not change with SQLAlchemy's default.
 
 Start a Celery worker in another terminal:
 
@@ -278,7 +286,17 @@ When a run is evaluated:
    - `clarity`
 6. The run is updated with the score fields and marked `completed`.
 
-The worker marks a run as `running` while scoring, retries failed evaluations up to three times, and marks the run as `failed` with `failure_reason` when retries are exhausted. Cached scores expire after one hour.
+The API marks accepted evaluations as `queued`; newly created or edited runs remain
+`pending` until evaluation is requested. Queued/running runs reject edits, deletion
+and duplicate evaluation requests with 409. Changing inputs clears prior scores;
+PATCH accepts only prompt, model output and model name, not score/status fields.
+Broker publication failures return 503 and mark a still-queued run failed.
+
+The worker marks a run as `running` while scoring, retries failed evaluations up to
+three times, and marks the run as `failed` with a generic `failure_reason` when
+retries are exhausted. Celery also records the final task failure. Cached scores
+expire after one hour. Queue publication is not transactional with the database:
+crash recovery and duplicate delivery handling remain open reliability gaps.
 
 ## Regression Runs
 
