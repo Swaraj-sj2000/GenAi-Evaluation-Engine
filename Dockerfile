@@ -15,7 +15,8 @@ RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 COPY --from=builder --chown=appuser:appgroup /opt/venv /opt/venv
 COPY --chown=appuser:appgroup . .
 COPY --chown=appuser:appgroup entrypoint.sh .
-RUN chmod +x entrypoint.sh
+RUN chmod +x entrypoint.sh \
+    && test -r /app/tools/inspect_eval_queue.py
 
 USER appuser
 
