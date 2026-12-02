@@ -2,6 +2,7 @@ venv/
 .venv/
 .env
 .env.docker
+backups/
 __pycache__/
 *.pyc
 *.egg-info/

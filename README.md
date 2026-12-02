@@ -119,6 +119,12 @@ PostgreSQL remains published for host-side development and database tools. Host-
 Neither PostgreSQL nor Nginx is published on the LAN. These Compose settings take
 effect the next time the affected containers are recreated.
 
+For the first restart with existing data, use the
+[first-start runbook](docs/FIRST_START_RUNBOOK.md): back up the database before
+the API applies migrations and keep the worker stopped. The optional
+[owner-scoped service credential](docs/READONLY_ACCESS.md) is disabled by default.
+The [Ultron card](docs/ultron_card.yaml) intentionally remains marked not ready.
+
 Useful URLs:
 
 - API health: `http://localhost/health`
