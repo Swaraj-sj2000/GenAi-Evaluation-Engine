@@ -78,7 +78,7 @@ Create a `.env` for local backend runs or use `.env.docker` with Docker Compose.
 APP_NAME=GenAI Eval Engine
 SECRET_KEY=change-this-to-a-long-random-secret
 DEBUG=False
-DATABASE_URL=postgresql://eval_user:eval_pass@localhost:5433/eval_db
+DATABASE_URL=postgresql://eval_user:eval_pass@127.0.0.1:5434/eval_db
 GOOGLE_API_KEY=your-google-api-key
 HUGGINGFACEHUB_API_KEY=your-huggingface-key
 LANGCHAIN_API_KEY=your-langsmith-key
@@ -106,13 +106,18 @@ docker compose up --build
 
 Services:
 
-- PostgreSQL: host port `5433`, container port `5432`
+- PostgreSQL: `127.0.0.1:5434` on the host, container port `5432`
 - Redis: internal Compose network only
 - API: internal port `8000`
-- Nginx: host port `80`, proxying to the API
+- Nginx: `127.0.0.1:80` on the host, proxying to the API
 - Celery worker: background evaluation jobs
 
 The backend entrypoint runs Alembic migrations automatically before starting Uvicorn.
+
+PostgreSQL remains published for host-side development and database tools. Host-side
+`.env` files must use `127.0.0.1:5434`; `.env.docker` must continue to use `db:5432`.
+Neither PostgreSQL nor Nginx is published on the LAN. These Compose settings take
+effect the next time the affected containers are recreated.
 
 Useful URLs:
 
@@ -333,7 +338,7 @@ That manual path requires real LangChain/LangSmith and Google API credentials.
 If the API fails on startup, check:
 
 - `.env` or `.env.docker` contains every required variable from `.env.example`.
-- `DATABASE_URL` points to `localhost:5433` for host-local development and `db:5432` inside Docker Compose.
+- `DATABASE_URL` points to `127.0.0.1:5434` for host-local development and `db:5432` inside Docker Compose.
 - `REDIS_URL` points to `localhost:6379` locally and `redis:6379` inside Docker Compose.
 - Alembic migrations have been applied.
 - `GOOGLE_API_KEY` is valid before triggering real evaluations.
